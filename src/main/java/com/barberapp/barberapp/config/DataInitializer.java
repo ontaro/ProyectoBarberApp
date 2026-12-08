@@ -3,6 +3,7 @@ package com.barberapp.barberapp.config;
 import com.barberapp.barberapp.domain.Rol;
 import com.barberapp.barberapp.domain.Servicio;
 import com.barberapp.barberapp.domain.Usuario;
+import com.barberapp.barberapp.repository.RolRepository;
 import com.barberapp.barberapp.repository.ServicioRepository;
 import com.barberapp.barberapp.repository.UsuarioRepository;
 import org.springframework.boot.CommandLineRunner;
@@ -17,8 +18,16 @@ import java.util.List;
 public class DataInitializer {
 
     @Bean
-    CommandLineRunner crearAdmin(UsuarioRepository repo, PasswordEncoder encoder) {
+    CommandLineRunner crearRolesYAdmin(RolRepository rolRepo, UsuarioRepository repo, PasswordEncoder encoder) {
         return args -> {
+            for (String nombre : List.of("ADMIN", "BARBERO", "CLIENTE")) {
+                if (rolRepo.findByNombre(nombre).isEmpty()) {
+                    Rol rol = new Rol();
+                    rol.setNombre(nombre);
+                    rolRepo.save(rol);
+                }
+            }
+
             String correo = "admin@barberapp.com";
             if (!repo.existsByCorreo(correo)) {
                 Usuario admin = new Usuario();
@@ -26,7 +35,7 @@ public class DataInitializer {
                 admin.setCorreo(correo);
                 admin.setTelefono("00000000");
                 admin.setContrasena(encoder.encode("Admin12345"));
-                admin.setRol(Rol.ADMIN);
+                admin.setRol(rolRepo.findByNombre("ADMIN").orElseThrow());
                 repo.save(admin);
             }
         };

@@ -22,7 +22,7 @@ public class CustomUserDetailsService implements UserDetailsService {
 
         return User.withUsername(usuario.getCorreo())
                 .password(usuario.getContrasena())
-                .roles(usuario.getRol().name())
+                .roles(usuario.getRol().getNombre())
                 .build();
     }
 }

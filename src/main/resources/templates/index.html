@@ -10,7 +10,7 @@
     <div class="container">
         <small class="text-uppercase text-white-50">— Quality and Style —</small>
         <h1 class="display-5 fw-bold text-white mb-4">TU ESTILO,<br>NUESTRA EXPERIENCIA</h1>
-        <a class="btn btn-danger px-4" th:href="@{/reservar}">Reservar cita</a>
+        <a class="btn btn-danger px-4" th:href="@{/reservar}" sec:authorize="isAnonymous() or hasRole('CLIENTE')">Reservar cita</a>
     </div>
 </section>
 
@@ -33,7 +33,8 @@
                         <p class="fw-semibold mb-3"
                            th:text="'₡' + ${#numbers.formatDecimal(s.precio, 1, 'POINT', 0, 'COMMA')}">₡0</p>
                         <a class="btn btn-outline-light btn-sm w-100"
-                           th:href="@{/reservar(servicioId=${s.idServicio})}">Reservar</a>
+                           th:href="@{/reservar(servicioId=${s.idServicio})}"
+                           sec:authorize="isAnonymous() or hasRole('CLIENTE')">Reservar</a>
                     </div>
                 </div>
             </div>

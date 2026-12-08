@@ -1,16 +1,15 @@
 package com.barberapp.barberapp.domain;
 
 import jakarta.persistence.*;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
+import java.io.Serializable;
+import lombok.Data;
 
+@Data
 @Entity
 @Table(name = "usuarios")
-@Getter
-@Setter
-@NoArgsConstructor
-public class Usuario {
+public class Usuario implements Serializable {
+
+    private static final long serialVersionUID = 1L;
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -28,7 +27,11 @@ public class Usuario {
     @Column(nullable = false)
     private String contrasena;
 
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 20)
-    private Rol rol = Rol.CLIENTE;
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "id_rol", nullable = false)
+    private Rol rol;
+
+    @ManyToOne
+    @JoinColumn(name = "id_barbero", unique = true)
+    private Barbero barbero;
 }

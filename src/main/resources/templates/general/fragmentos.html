@@ -25,12 +25,14 @@
                     <li class="nav-item px-2"><a class="nav-link" href="#">Contacto</a></li>
                 </ul>
                 <div class="d-flex gap-2">
-                    <a class="btn btn-danger" th:href="@{/reservar}">Reservar cita</a>
+                    <a class="btn btn-danger" th:href="@{/reservar}" sec:authorize="isAnonymous() or hasRole('CLIENTE')">Reservar cita</a>
                     <a class="btn btn-outline-light" th:href="@{/mis-citas}" sec:authorize="hasRole('CLIENTE')">
                         <i class="fa-solid fa-calendar-check me-1"></i>Mis citas</a>
                     <a class="btn btn-outline-light" th:href="@{/login}" sec:authorize="isAnonymous()">Iniciar sesión</a>
                     <a class="btn btn-outline-light" th:href="@{/registro}" sec:authorize="isAnonymous()">Registrarse</a>
                     <a class="btn btn-warning" th:href="@{/admin}" sec:authorize="hasRole('ADMIN')">Administración</a>
+                    <a class="btn btn-warning" th:href="@{/barbero/agenda}" sec:authorize="hasRole('BARBERO')">
+                        <i class="fa-solid fa-calendar-days me-1"></i>Mi agenda</a>
                     <form th:action="@{/logout}" method="post" class="d-inline" sec:authorize="isAuthenticated()">
                         <button type="submit" class="btn btn-outline-light">Cerrar sesión</button>
                     </form>

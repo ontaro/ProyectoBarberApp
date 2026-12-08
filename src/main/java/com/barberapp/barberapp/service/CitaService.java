@@ -94,4 +94,9 @@ public class CitaService {
                 LocalTime.now(ZONA)
         );
     }
+
+    @Transactional(readOnly = true)
+    public List<Cita> agendaBarbero(Integer idBarbero, LocalDate fecha) {
+        return citaRepository.buscarAgendaBarbero(idBarbero, fecha);
+    }
 }

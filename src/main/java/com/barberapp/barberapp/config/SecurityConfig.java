@@ -10,6 +10,20 @@ import org.springframework.security.web.authentication.SavedRequestAwareAuthenti
 @Configuration
 public class SecurityConfig {
 
+    public static final String[] PUBLIC_URLS = {
+        "/", "/registro", "/login", "/acceso_denegado",
+        "/css/**", "/img/**", "/js/**", "/webjars/**"
+    };
+    public static final String[] CLIENTE_URLS = {
+        "/reservar/**", "/mis-citas"
+    };
+    public static final String[] BARBERO_URLS = {
+        "/barbero/**"
+    };
+    public static final String[] ADMIN_URLS = {
+        "/admin/**"
+    };
+
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
 
@@ -20,8 +34,12 @@ public class SecurityConfig {
         AuthenticationSuccessHandler porRol = (request, response, authentication) -> {
             boolean esAdmin = authentication.getAuthorities().stream()
                     .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+            boolean esBarbero = authentication.getAuthorities().stream()
+                    .anyMatch(a -> a.getAuthority().equals("ROLE_BARBERO"));
             if (esAdmin) {
                 response.sendRedirect(request.getContextPath() + "/admin");
+            } else if (esBarbero) {
+                response.sendRedirect(request.getContextPath() + "/barbero/agenda");
             } else {
                 porDefecto.onAuthenticationSuccess(request, response, authentication);
             }
@@ -29,8 +47,10 @@ public class SecurityConfig {
 
         http
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/", "/registro", "/login", "/css/**", "/img/**", "/js/**", "/webjars/**").permitAll()
-                .requestMatchers("/admin/**").hasRole("ADMIN")
+                .requestMatchers(PUBLIC_URLS).permitAll()
+                .requestMatchers(CLIENTE_URLS).hasRole("CLIENTE")
+                .requestMatchers(BARBERO_URLS).hasRole("BARBERO")
+                .requestMatchers(ADMIN_URLS).hasRole("ADMIN")
                 .anyRequest().authenticated()
             )
             .formLogin(form -> form
@@ -42,6 +62,9 @@ public class SecurityConfig {
             .logout(logout -> logout
                 .logoutSuccessUrl("/?logout")
                 .permitAll()
+            )
+            .exceptionHandling(exceptions -> exceptions
+                .accessDeniedPage("/acceso_denegado")
             );
 
         return http.build();
