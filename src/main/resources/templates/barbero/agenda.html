@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{general/fragmentos :: head}"></head>
+<body>
+
+<header th:replace="~{general/fragmentos :: header}"></header>
+
+<main class="container my-5">
+
+    <h2 class="fw-bold text-center mb-2">Mi agenda</h2>
+    <p class="text-center text-secondary mb-4" th:text="${barbero.nombre}"></p>
+
+    <form th:action="@{/barbero/agenda}" method="get" class="row g-2 justify-content-center mb-4">
+        <div class="col-auto">
+            <input type="date" name="fecha" class="form-control" th:value="${fecha}"/>
+        </div>
+        <div class="col-auto">
+            <button type="submit" class="btn btn-danger">Ver día</button>
+        </div>
+    </form>
+
+    <div th:if="${#lists.isEmpty(citas)}" class="alert alert-info text-center">
+        No hay citas para el <span th:text="${#temporals.format(fecha, 'dd/MM/yyyy')}"></span>.
+    </div>
+
+    <div th:unless="${#lists.isEmpty(citas)}" class="table-responsive">
+        <table class="table table-striped table-hover text-center align-middle">
+            <thead class="table-dark">
+                <tr>
+                    <th>Hora</th>
+                    <th>Cliente</th>
+                    <th>Teléfono</th>
+                    <th>Servicio</th>
+                    <th>Estado</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr th:each="cita : ${citas}">
+                    <td th:text="${#temporals.format(cita.hora, 'HH:mm')}"></td>
+                    <td th:text="${cita.cliente.nombreCompleto}"></td>
+                    <td th:text="${cita.cliente.telefono}"></td>
+                    <td th:text="${cita.servicio.nombre}"></td>
+                    <td>
+                        <span class="badge"
+                              th:classappend="${cita.estado.name() == 'COMPLETADA'} ? 'bg-secondary' : 'bg-success'"
+                              th:text="${cita.estado}"></span>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+</main>
+
+<footer th:replace="~{general/fragmentos :: footer}"></footer>
+
+</body>
+</html>

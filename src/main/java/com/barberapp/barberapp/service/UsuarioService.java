@@ -1,8 +1,8 @@
 package com.barberapp.barberapp.service;
 
 import com.barberapp.barberapp.domain.RegistroForm;
-import com.barberapp.barberapp.domain.Rol;
 import com.barberapp.barberapp.domain.Usuario;
+import com.barberapp.barberapp.repository.RolRepository;
 import com.barberapp.barberapp.repository.UsuarioRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -15,6 +15,7 @@ import java.util.Optional;
 public class UsuarioService {
 
     private final UsuarioRepository usuarioRepository;
+    private final RolRepository rolRepository;
     private final PasswordEncoder passwordEncoder;
 
     public boolean existeCorreo(String correo) {
@@ -27,7 +28,8 @@ public class UsuarioService {
         usuario.setCorreo(form.getCorreo().trim().toLowerCase());
         usuario.setTelefono(form.getTelefono().trim());
         usuario.setContrasena(passwordEncoder.encode(form.getContrasena()));
-        usuario.setRol(Rol.CLIENTE);
+        usuario.setRol(rolRepository.findByNombre("CLIENTE")
+                .orElseThrow(() -> new IllegalStateException("No existe el rol CLIENTE.")));
         return usuarioRepository.save(usuario);
     }
 
