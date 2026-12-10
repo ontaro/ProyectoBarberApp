@@ -60,6 +60,27 @@ public class CitaService {
     }
 
     @Transactional
+    public void cancelar(Long idCita, String correo) {
+        Cita cita = buscarDeCliente(idCita, correo)
+                .orElseThrow(() -> new IllegalArgumentException("La cita no existe."));
+
+        if (cita.getEstado() != EstadoCita.RESERVADA) {
+            throw new IllegalStateException("Solo se pueden cancelar citas reservadas.");
+        }
+
+        LocalDate hoy = hoy();
+        boolean yaPaso = cita.getFecha().isBefore(hoy)
+                || (cita.getFecha().equals(hoy) && !cita.getHora().isAfter(LocalTime.now(ZONA)));
+        if (yaPaso) {
+            throw new IllegalStateException("No se puede cancelar una cita que ya pasó.");
+        }
+
+        // Al quedar CANCELADA, la hora se libera sola: horasOcupadas() ignora ese estado.
+        cita.setEstado(EstadoCita.CANCELADA);
+        citaRepository.save(cita);
+    }
+
+    @Transactional
     public Cita reservar(Usuario cliente, Servicio servicio, Barbero barbero,
             LocalDate fecha, LocalTime hora) {
         // Se bloquea al barbero: si dos clientes reservan a la vez,
