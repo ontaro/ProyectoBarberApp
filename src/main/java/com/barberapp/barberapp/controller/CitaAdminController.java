@@ -56,7 +56,7 @@ public class CitaAdminController {
 
         // Se conservan los filtros que el administrador tenía aplicados.
         if (fecha != null) {
-            redirect.addAttribute("fecha", fecha);
+            redirect.addAttribute("fecha", fecha.toString());
         }
         if (idBarbero != null) {
             redirect.addAttribute("idBarbero", idBarbero);
