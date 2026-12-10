@@ -117,6 +117,34 @@ public class CitaService {
     }
 
     @Transactional(readOnly = true)
+    public List<Cita> buscarConFiltros(LocalDate fecha, Integer idBarbero, EstadoCita estado) {
+        return citaRepository.buscarConFiltros(fecha, idBarbero, estado);
+    }
+
+    @Transactional
+    public void cambiarEstado(Long idCita, EstadoCita nuevoEstado) {
+        Cita cita = citaRepository.findById(idCita)
+                .orElseThrow(() -> new IllegalArgumentException("La cita no existe."));
+
+        if (cita.getEstado() == nuevoEstado) {
+            return;
+        }
+
+        // Si se reactiva una cita cancelada, la hora podría haberse tomado mientras tanto.
+        if (cita.getEstado() == EstadoCita.CANCELADA) {
+            Integer idBarbero = cita.getBarbero().getIdBarbero();
+            entityManager.find(Barbero.class, idBarbero, LockModeType.PESSIMISTIC_WRITE);
+            if (citaRepository.horasOcupadas(idBarbero, cita.getFecha()).contains(cita.getHora())) {
+                throw new IllegalStateException(
+                        "No se puede reactivar la cita: esa hora ya fue tomada por otro cliente.");
+            }
+        }
+
+        cita.setEstado(nuevoEstado);
+        citaRepository.save(cita);
+    }
+
+    @Transactional(readOnly = true)
     public List<Cita> agendaBarbero(Integer idBarbero, LocalDate fecha) {
         return citaRepository.buscarAgendaBarbero(idBarbero, fecha);
     }
