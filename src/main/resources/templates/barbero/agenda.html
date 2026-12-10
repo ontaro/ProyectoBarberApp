@@ -12,10 +12,21 @@
 
     <form th:action="@{/barbero/agenda}" method="get" class="row g-2 justify-content-center mb-4">
         <div class="col-auto">
+            <a class="btn btn-outline-secondary" th:href="@{/barbero/agenda(fecha=${fecha.minusDays(1)})}"
+               title="Día anterior"><i class="fa-solid fa-chevron-left"></i></a>
+        </div>
+        <div class="col-auto">
             <input type="date" name="fecha" class="form-control" th:value="${fecha}"/>
         </div>
         <div class="col-auto">
             <button type="submit" class="btn btn-danger">Ver día</button>
+        </div>
+        <div class="col-auto">
+            <a class="btn btn-outline-secondary" th:href="@{/barbero/agenda(fecha=${fecha.plusDays(1)})}"
+               title="Día siguiente"><i class="fa-solid fa-chevron-right"></i></a>
+        </div>
+        <div class="col-auto">
+            <a class="btn btn-outline-dark" th:href="@{/barbero/agenda}">Hoy</a>
         </div>
     </form>
 
@@ -32,6 +43,7 @@
                     <th>Teléfono</th>
                     <th>Servicio</th>
                     <th>Estado</th>
+                    <th>Acción</th>
                 </tr>
             </thead>
             <tbody>
@@ -45,6 +57,18 @@
                               th:classappend="${cita.estado.name() == 'COMPLETADA'} ? 'bg-secondary' : 'bg-success'"
                               th:text="${cita.estado}"></span>
                     </td>
+                    <td>
+                        <form th:if="${cita.estado.name() == 'RESERVADA'}"
+                            th:action="@{/barbero/agenda/completar}" method="post">
+                        <input type="hidden" name="idCita" th:value="${cita.idCita}"/>
+                        <input type="hidden" name="fecha" th:value="${fecha}"/>
+                        <button type="submit" class="btn btn-success btn-sm"
+                                th:disabled="${fecha.isAfter(hoy) or (fecha.equals(hoy) and cita.hora.isAfter(ahora))}"
+                                title="Disponible cuando llegue la hora de la cita">
+                            <i class="fa-solid fa-check"></i> Completar
+                        </button>
+                        </form>
+                    </td>
                 </tr>
             </tbody>
         </table>
@@ -52,7 +76,17 @@
 
 </main>
 
+<section th:replace="~{general/fragmentos :: mostrarToast}"></section>
+
 <footer th:replace="~{general/fragmentos :: footer}"></footer>
+
+<script>
+setTimeout(function () {
+    document.querySelectorAll('.toast').forEach(function (t) {
+        t.classList.remove('show');
+    });
+}, 4000);
+</script>
 
 </body>
 </html>

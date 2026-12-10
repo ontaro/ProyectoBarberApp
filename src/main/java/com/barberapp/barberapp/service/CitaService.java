@@ -73,12 +73,39 @@ public class CitaService {
     }
 
     @Transactional
+    public void cancelar(Long idCita, String correo) {
+        Cita cita = buscarDeCliente(idCita, correo)
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "La cita no existe."));
+
+        if (cita.getEstado() != EstadoCita.RESERVADA) {
+            throw new IllegalStateException(
+                    "Solo se pueden cancelar citas reservadas.");
+        }
+
+        LocalDate hoy = hoy();
+
+        boolean yaPaso = cita.getFecha().isBefore(hoy)
+                || (cita.getFecha().equals(hoy)
+                && !cita.getHora().isAfter(LocalTime.now(ZONA)));
+
+        if (yaPaso) {
+            throw new IllegalStateException(
+                    "No se puede cancelar una cita que ya pasó.");
+        }
+
+        // Al quedar CANCELADA, la hora se libera sola:
+        // horasOcupadas() ignora ese estado.
+        cita.setEstado(EstadoCita.CANCELADA);
+        citaRepository.save(cita);
+    }
+
+    @Transactional
     public Cita reservar(Usuario cliente, Servicio servicio, Barbero barbero,
             LocalDate fecha, LocalTime hora,
             MetodoPago metodoPago) {
 
-        // Se bloquea al barbero: si dos clientes reservan a la vez,
-        // el segundo espera, vuelve a revisar y encuentra la hora ocupada.
+        // Se bloquea al barbero para evitar reservas simultáneas.
         entityManager.find(
                 Barbero.class,
                 barbero.getIdBarbero(),
@@ -121,16 +148,90 @@ public class CitaService {
     }
 
     @Transactional(readOnly = true)
+    public List<Cita> buscarConFiltros(
+            LocalDate fecha, Integer idBarbero, EstadoCita estado) {
+
+        return citaRepository.buscarConFiltros(
+                fecha, idBarbero, estado);
+    }
+
+    @Transactional
+    public void cambiarEstado(Long idCita, EstadoCita nuevoEstado) {
+        Cita cita = citaRepository.findById(idCita)
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "La cita no existe."));
+
+        if (cita.getEstado() == nuevoEstado) {
+            return;
+        }
+
+        // Si se reactiva una cita cancelada, la hora
+        // podría haberse tomado mientras tanto.
+        if (cita.getEstado() == EstadoCita.CANCELADA) {
+
+            Integer idBarbero = cita.getBarbero().getIdBarbero();
+
+            entityManager.find(
+                    Barbero.class,
+                    idBarbero,
+                    LockModeType.PESSIMISTIC_WRITE);
+
+            if (citaRepository.horasOcupadas(
+                    idBarbero, cita.getFecha()).contains(cita.getHora())) {
+
+                throw new IllegalStateException(
+                        "No se puede reactivar la cita: esa hora ya fue tomada por otro cliente.");
+            }
+        }
+
+        cita.setEstado(nuevoEstado);
+        citaRepository.save(cita);
+    }
+
+    @Transactional(readOnly = true)
     public List<Cita> agendaBarbero(Integer idBarbero, LocalDate fecha) {
         return citaRepository.buscarAgendaBarbero(idBarbero, fecha);
     }
 
     @Transactional(readOnly = true)
     public List<Cita> obtenerCitasCompletadas(String correoCliente) {
-
         return citaRepository.buscarPorClienteYEstado(
                 correoCliente,
                 EstadoCita.COMPLETADA);
+    }
+
+    public LocalTime ahora() {
+        return LocalTime.now(ZONA);
+    }
+
+    @Transactional
+    public void completar(Long idCita, Integer idBarbero) {
+
+        // Solo el barbero dueño de la cita puede marcarla
+        // como completada.
+        Cita cita = citaRepository.findById(idCita)
+                .filter(c -> c.getBarbero().getIdBarbero().equals(idBarbero))
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "La cita no existe."));
+
+        if (cita.getEstado() != EstadoCita.RESERVADA) {
+            throw new IllegalStateException(
+                    "Solo se pueden completar citas reservadas.");
+        }
+
+        LocalDate hoy = hoy();
+
+        boolean aunNoInicia = cita.getFecha().isAfter(hoy)
+                || (cita.getFecha().equals(hoy)
+                && cita.getHora().isAfter(ahora()));
+
+        if (aunNoInicia) {
+            throw new IllegalStateException(
+                    "No se puede completar una cita que aún no ha iniciado.");
+        }
+
+        cita.setEstado(EstadoCita.COMPLETADA);
+        citaRepository.save(cita);
     }
 
     private String obtenerMensaje(String clave) {

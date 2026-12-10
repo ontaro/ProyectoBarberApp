@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{general/fragmentos :: head}"></head>
+<body>
+
+<header th:replace="~{general/fragmentos :: header}"></header>
+
+<section class="bg-black text-white text-center py-5">
+    <div class="container">
+        <small class="text-uppercase text-white-50">— Quality and Style —</small>
+        <h1 class="display-5 fw-bold">NOSOTROS</h1>
+        <p class="lead mb-0">Tu estilo, nuestra experiencia.</p>
+    </div>
+</section>
+
+<main class="container my-5">
+
+    <!-- Quiénes somos -->
+    <section class="text-center mb-5">
+        <h2 class="fw-bold mb-3">Quiénes somos</h2>
+        <p class="text-secondary mx-auto" style="max-width: 720px;">
+            En Quality and Style nos dedicamos al cuidado y la imagen de nuestros clientes.
+            Con BarberApp puedes elegir tu servicio, tu barbero y el horario que mejor te quede,
+            sin llamadas ni esperas.
+        </p>
+    </section>
+
+    <!-- Valores -->
+    <section class="row g-4 mb-5 text-center">
+        <div class="col-md-4">
+            <div class="card h-100 border-0 shadow-sm">
+                <div class="card-body">
+                    <i class="fa-solid fa-scissors fs-1 text-danger mb-3"></i>
+                    <h5 class="fw-bold">Experiencia</h5>
+                    <p class="text-secondary mb-0">Barberos profesionales que cuidan cada detalle de tu corte.</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card h-100 border-0 shadow-sm">
+                <div class="card-body">
+                    <i class="fa-solid fa-calendar-check fs-1 text-danger mb-3"></i>
+                    <h5 class="fw-bold">Reserva fácil</h5>
+                    <p class="text-secondary mb-0">Agenda, consulta y cancela tus citas en línea cuando quieras.</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card h-100 border-0 shadow-sm">
+                <div class="card-body">
+                    <i class="fa-solid fa-star fs-1 text-danger mb-3"></i>
+                    <h5 class="fw-bold">Buen servicio</h5>
+                    <p class="text-secondary mb-0">Atención cercana para que salgas con el estilo que buscabas.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Ubicación y contacto -->
+    <section>
+        <h2 class="fw-bold text-center mb-4">Dónde encontrarnos</h2>
+        <div class="row g-4 align-items-stretch">
+
+            <div class="col-lg-5">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <h5 class="fw-bold mb-3">Información de contacto</h5>
+                        <!-- CAMBIA estos datos por los reales de la barbería -->
+                        <p><i class="fa-solid fa-location-dot text-danger me-2"></i>San José, Costa Rica</p>
+                        <p><i class="fa-solid fa-phone text-danger me-2"></i>+506 8888 8888</p>
+                        <p><i class="fa-solid fa-clock text-danger me-2"></i>Lunes a sábado, 9:00 a. m. a 6:00 p. m.</p>
+                        <a class="btn btn-danger mt-2" th:href="@{/reservar}"
+                           sec:authorize="isAnonymous() or hasRole('CLIENTE')">
+                            <i class="fa-solid fa-calendar-plus me-1"></i> Reservar cita
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-7">
+                <div class="ratio ratio-4x3 border rounded overflow-hidden">
+                    <iframe src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3930.301673309437!2d-84.05186979999999!3d9.908813400000001!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x8fa0e3163af3f4c5%3A0x1e1aaf514c5da6a5!2sQuality%20%26%20Style%20Barber!5e0!3m2!1ses!2scr!4v1796879018373!5m2!1ses!2scr"
+                            title="Ubicación de Quality and Style"
+                            style="border:0;" allowfullscreen loading="lazy"
+                            referrerpolicy="strict-origin-when-cross-origin"></iframe>
+            </div>
+            </div>
+
+        </div>
+    </section>
+
+</main>
+
+<footer th:replace="~{general/fragmentos :: footer}"></footer>
+
+</body>
+</html>

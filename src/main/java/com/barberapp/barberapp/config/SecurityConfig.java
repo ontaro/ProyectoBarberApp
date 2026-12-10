@@ -11,7 +11,7 @@ import org.springframework.security.web.authentication.SavedRequestAwareAuthenti
 public class SecurityConfig {
 
     public static final String[] PUBLIC_URLS = {
-        "/", "/registro", "/login", "/acceso_denegado",
+        "/", "/nosotros", "/registro", "/login", "/acceso_denegado",
         "/css/**", "/img/**", "/js/**", "/webjars/**"
     };
     public static final String[] CLIENTE_URLS = {
