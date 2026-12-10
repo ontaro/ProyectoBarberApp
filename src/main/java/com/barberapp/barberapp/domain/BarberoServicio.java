@@ -6,7 +6,15 @@ import lombok.Data;
 
 @Data
 @Entity
-@Table(name = "barbero_servicio")
+@Table(
+        name = "barbero_servicio",
+        uniqueConstraints = {
+            @UniqueConstraint(
+                    name = "UQ_BARBERO_SERVICIO",
+                    columnNames = {"id_barbero", "id_servicio"}
+            )
+        }
+)
 public class BarberoServicio implements Serializable {
 
     private static final long serialVersionUID = 1L;
