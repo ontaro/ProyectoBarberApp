@@ -18,7 +18,7 @@ public class Pago implements Serializable {
     @Column(name = "id_pago")
     private Long idPago;
 
-    @ManyToOne(optional = false)
+    @OneToOne(optional = false)
     @JoinColumn(name = "id_cita", nullable = false, unique = true)
     private Cita cita;
 

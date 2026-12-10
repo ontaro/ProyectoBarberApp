@@ -13,31 +13,151 @@
 <header th:fragment="header">
     <nav class="navbar navbar-expand-md navbar-dark bg-black">
         <div class="container">
-            <a class="navbar-brand fw-bold" th:href="@{/}">Quality and Style</a>
-            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menuPrincipal">
+
+            <a class="navbar-brand fw-bold"
+               th:href="@{/}">
+                Quality and Style
+            </a>
+
+            <button class="navbar-toggler" type="button"
+                    data-bs-toggle="collapse"
+                    data-bs-target="#menuPrincipal">
                 <span class="navbar-toggler-icon"></span>
             </button>
+
             <div class="collapse navbar-collapse" id="menuPrincipal">
+
                 <ul class="navbar-nav mx-auto">
-                    <li class="nav-item px-2"><a class="nav-link" th:href="@{/}">Inicio</a></li>
-                    <li class="nav-item px-2"><a class="nav-link" th:href="@{/#servicios}">Servicios</a></li>
-                    <li class="nav-item px-2"><a class="nav-link" th:href="@{/nosotros}">Nosotros</a></li>
-                    <li class="nav-item px-2"><a class="nav-link" href="#">Contacto</a></li>
+
+                    <li class="nav-item px-2">
+                        <a class="nav-link"
+                           th:href="@{/}"
+                           th:text="#{nav.inicio}"></a>
+                    </li>
+
+                    <li class="nav-item px-2">
+                        <a class="nav-link"
+                           th:href="@{/#servicios}"
+                           th:text="#{nav.servicios}"></a>
+                    </li>
+
+                    <li class="nav-item px-2">
+                        <a class="nav-link"
+                           th:href="@{/nosotros}"
+                           th:text="#{nav.nosotros}"></a>
+                    </li>
+
+                    <li class="nav-item px-2">
+                        <a class="nav-link"
+                           href="#"
+                           th:text="#{nav.contacto}"></a>
+                    </li>
+
                 </ul>
-                <div class="d-flex gap-2">
-                    <a class="btn btn-danger" th:href="@{/reservar}" sec:authorize="isAnonymous() or hasRole('CLIENTE')">Reservar cita</a>
-                    <a class="btn btn-outline-light" th:href="@{/mis-citas}" sec:authorize="hasRole('CLIENTE')">
-                        <i class="fa-solid fa-calendar-check me-1"></i>Mis citas</a>
-                    <a class="btn btn-outline-light" th:href="@{/login}" sec:authorize="isAnonymous()">Iniciar sesión</a>
-                    <a class="btn btn-outline-light" th:href="@{/registro}" sec:authorize="isAnonymous()">Registrarse</a>
-                    <a class="btn btn-warning" th:href="@{/admin}" sec:authorize="hasRole('ADMIN')">Administración</a>
-                    <a class="btn btn-warning" th:href="@{/barbero/agenda}" sec:authorize="hasRole('BARBERO')">
-                        <i class="fa-solid fa-calendar-days me-1"></i>Mi agenda</a>
-                    <form th:action="@{/logout}" method="post" class="d-inline" sec:authorize="isAuthenticated()">
-                        <button type="submit" class="btn btn-outline-light">Cerrar sesión</button>
+
+                <div class="d-flex flex-wrap gap-2 align-items-center">
+
+                    <a class="btn btn-danger"
+                       th:href="@{/reservar}"
+                       sec:authorize="isAnonymous() or hasRole('CLIENTE')"
+                       th:text="#{nav.reservar}">
+                    </a>
+
+                    <a class="btn btn-outline-light"
+                       th:href="@{/mis-citas}"
+                       sec:authorize="hasRole('CLIENTE')">
+
+                        <i class="fa-solid fa-calendar-check me-1"></i>
+                        <span th:text="#{nav.misCitas}"></span>
+                    </a>
+
+                    <a class="btn btn-outline-light"
+                       th:href="@{/login}"
+                       sec:authorize="isAnonymous()"
+                       th:text="#{nav.login}">
+                    </a>
+
+                    <a class="btn btn-outline-light"
+                       th:href="@{/registro}"
+                       sec:authorize="isAnonymous()"
+                       th:text="#{nav.registro}">
+                    </a>
+
+                    <a class="btn btn-warning"
+                       th:href="@{/admin}"
+                       sec:authorize="hasRole('ADMIN')"
+                       th:text="#{nav.admin}">
+                    </a>
+
+                    <a class="btn btn-warning"
+                       th:href="@{/barbero/agenda}"
+                       sec:authorize="hasRole('BARBERO')">
+
+                        <i class="fa-solid fa-calendar-days me-1"></i>
+                        <span th:text="#{nav.agenda}"></span>
+                    </a>
+
+                    <form th:action="@{/logout}"
+                          method="post"
+                          class="d-inline"
+                          sec:authorize="isAuthenticated()">
+
+                        <button type="submit"
+                                class="btn btn-outline-light"
+                                th:text="#{nav.logout}">
+                        </button>
+
                     </form>
+
+                    <!-- Selector de idioma -->
+
+                    <div class="dropdown">
+
+                        <button class="btn btn-outline-light dropdown-toggle"
+                                type="button"
+                                id="selectorIdioma"
+                                data-bs-toggle="dropdown"
+                                aria-expanded="false"
+                                th:aria-label="#{idioma.titulo}">
+
+                            <i class="fa-solid fa-globe me-1"></i>
+
+                            <span th:text="${#locale.language == 'en'}
+                                  ? #{idioma.ingles}
+                                  : #{idioma.espanol}">
+                            </span>
+
+                        </button>
+
+                        <ul class="dropdown-menu dropdown-menu-end"
+                            aria-labelledby="selectorIdioma">
+
+                            <li>
+                                <a class="dropdown-item"
+                                   th:href="@{/(lang='es')}"
+                                   th:classappend="${#locale.language == 'es'}
+                                   ? 'active' : ''"
+                                   th:text="#{idioma.espanol}">
+                                </a>
+                            </li>
+
+                            <li>
+                                <a class="dropdown-item"
+                                   th:href="@{/(lang='en')}"
+                                   th:classappend="${#locale.language == 'en'}
+                                   ? 'active' : ''"
+                                   th:text="#{idioma.ingles}">
+                                </a>
+                            </li>
+
+                        </ul>
+
+                    </div>
+
                 </div>
+
             </div>
+
         </div>
     </nav>
 </header>

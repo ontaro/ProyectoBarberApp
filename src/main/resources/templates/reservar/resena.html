@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      th:lang="${#locale.language}">
+
+    <head th:replace="~{general/fragmentos :: head}"></head>
+
+    <body>
+
+        <header th:replace="~{general/fragmentos :: header}"></header>
+
+        <main class="container my-5" style="max-width: 700px;">
+
+            <h2 class="text-center mb-2"
+                th:text="#{resena.titulo}">
+            </h2>
+
+            <p class="text-center text-muted mb-4"
+               th:text="#{resena.descripcion}">
+            </p>
+
+            <!-- Información de la cita -->
+
+            <div class="card mb-4">
+
+                <div class="card-header">
+
+                    <h5 class="mb-0"
+                        th:text="#{resena.detalles}">
+                    </h5>
+
+                </div>
+
+                <ul class="list-group list-group-flush">
+
+                    <li class="list-group-item">
+                        <strong th:text="#{cita.servicio} + ':'"></strong>
+                        <span th:text="${cita.servicio.nombre}"></span>
+                    </li>
+
+                    <li class="list-group-item">
+                        <strong th:text="#{cita.barbero} + ':'"></strong>
+                        <span th:text="${cita.barbero.nombre}"></span>
+                    </li>
+
+                    <li class="list-group-item">
+                        <strong th:text="#{cita.fecha} + ':'"></strong>
+                        <span th:text="${#temporals.format(cita.fecha, 'dd/MM/yyyy')}"></span>
+                    </li>
+
+                    <li class="list-group-item">
+                        <strong th:text="#{cita.hora} + ':'"></strong>
+                        <span th:text="${#temporals.format(cita.hora, 'HH:mm')}"></span>
+                    </li>
+
+                </ul>
+
+            </div>
+
+            <!-- Formulario de reseña -->
+
+            <form th:action="@{/reservar/resena/guardar}"
+                  method="post">
+
+                <input type="hidden"
+                       name="citaId"
+                       th:value="${cita.idCita}"/>
+
+                <div class="card mb-4">
+
+                    <div class="card-header">
+
+                        <h5 class="mb-0"
+                            th:text="#{resena.experiencia}">
+                        </h5>
+
+                    </div>
+
+                    <div class="card-body">
+
+                        <!-- Calificación -->
+
+                        <div class="mb-4">
+
+                            <label class="form-label fw-bold"
+                                   th:text="#{resena.calificacion}">
+                            </label>
+
+                            <div class="d-flex flex-wrap gap-3">
+
+                                <div class="form-check"
+                                     th:each="numero : ${#numbers.sequence(1, 5)}">
+
+                                    <input class="form-check-input"
+                                           type="radio"
+                                           name="calificacion"
+                                           th:id="'calificacion-' + ${numero}"
+                                           th:value="${numero}"
+                                           required/>
+
+                                    <label class="form-check-label"
+                                           th:for="'calificacion-' + ${numero}">
+
+                                        <span th:text="${numero}"></span>
+
+                                        <i class="fas fa-star text-warning"></i>
+
+                                    </label>
+
+                                </div>
+
+                            </div>
+
+                            <small class="text-muted"
+                                   th:text="#{resena.escala}">
+                            </small>
+
+                        </div>
+
+                        <!-- Comentario -->
+
+                        <div class="mb-3">
+
+                            <label for="comentario"
+                                   class="form-label fw-bold"
+                                   th:text="#{resena.comentario}">
+                            </label>
+
+                            <textarea class="form-control"
+                                      id="comentario"
+                                      name="comentario"
+                                      rows="4"
+                                      maxlength="255"
+                                      th:placeholder="#{resena.comentario.placeholder}"></textarea>
+
+                            <small class="text-muted"
+                                   th:text="#{resena.comentario.limite}">
+                            </small>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <!-- Botones -->
+
+                <div class="d-flex justify-content-center gap-3">
+
+                    <a th:href="@{/mis-citas}"
+                       class="btn btn-outline-secondary"
+                       th:text="#{accion.cancelar}">
+                    </a>
+
+                    <button type="submit"
+                            class="btn btn-danger">
+
+                        <i class="fas fa-star me-1"></i>
+                        <span th:text="#{resena.guardar}"></span>
+
+                    </button>
+
+                </div>
+
+            </form>
+
+        </main>
+
+        <footer th:replace="~{general/fragmentos :: footer}"></footer>
+
+        <div th:replace="~{general/fragmentos :: mostrarToast}"></div>
+
+    </body>
+
+</html>

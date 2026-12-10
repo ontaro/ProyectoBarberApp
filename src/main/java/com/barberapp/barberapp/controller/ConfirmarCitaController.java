@@ -4,11 +4,15 @@ import com.barberapp.barberapp.domain.Barbero;
 import com.barberapp.barberapp.domain.Cita;
 import com.barberapp.barberapp.domain.Servicio;
 import com.barberapp.barberapp.domain.Usuario;
+import com.barberapp.barberapp.domain.MetodoPago;
+import com.barberapp.barberapp.service.PagoService;
 import com.barberapp.barberapp.service.BarberoService;
 import com.barberapp.barberapp.service.CitaService;
 import com.barberapp.barberapp.service.ServicioService;
 import com.barberapp.barberapp.service.UsuarioService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.MessageSource;
+import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
@@ -32,15 +36,17 @@ public class ConfirmarCitaController {
     private final BarberoService barberoService;
     private final UsuarioService usuarioService;
     private final CitaService citaService;
+    private final PagoService pagoService;
+    private final MessageSource messageSource;
 
     @PostMapping("/confirmar")
     public String confirmar(@RequestParam Integer servicioId,
-                            @RequestParam Integer barberoId,
-                            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fecha,
-                            @RequestParam @DateTimeFormat(pattern = "HH:mm") LocalTime hora,
-                            Authentication authentication,
-                            Model model,
-                            RedirectAttributes redirect) {
+            @RequestParam Integer barberoId,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fecha,
+            @RequestParam @DateTimeFormat(pattern = "HH:mm") LocalTime hora,
+            Authentication authentication,
+            Model model,
+            RedirectAttributes redirect) {
 
         Optional<Servicio> servicio = servicioService.buscarActivo(servicioId);
         Optional<Barbero> barbero = barberoService.buscarActivo(barberoId);
@@ -51,9 +57,13 @@ public class ConfirmarCitaController {
         }
 
         if (!citaService.horasDisponibles(barbero.get(), fecha).contains(hora)) {
-            redirect.addFlashAttribute("error", "La hora seleccionada ya no está disponible. Elige otra.");
+
+            redirect.addFlashAttribute("error",
+                    obtenerMensaje("cita.error.horaDisponible"));
+
             return "redirect:/reservar/fecha?servicioId=" + servicioId
-                    + "&barberoId=" + barberoId + "&fecha=" + fecha;
+                    + "&barberoId=" + barberoId
+                    + "&fecha=" + fecha;
         }
 
         model.addAttribute("servicio", servicio.get());
@@ -61,16 +71,19 @@ public class ConfirmarCitaController {
         model.addAttribute("cliente", cliente.get());
         model.addAttribute("fecha", fecha);
         model.addAttribute("hora", hora);
+        model.addAttribute("metodosPago", MetodoPago.values());
+
         return "reservar/confirmar";
     }
 
     @PostMapping("/finalizar")
     public String finalizar(@RequestParam Integer servicioId,
-                            @RequestParam Integer barberoId,
-                            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fecha,
-                            @RequestParam @DateTimeFormat(pattern = "HH:mm") LocalTime hora,
-                            Authentication authentication,
-                            RedirectAttributes redirect) {
+            @RequestParam Integer barberoId,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fecha,
+            @RequestParam @DateTimeFormat(pattern = "HH:mm") LocalTime hora,
+            @RequestParam MetodoPago metodoPago,
+            Authentication authentication,
+            RedirectAttributes redirect) {
 
         Optional<Servicio> servicio = servicioService.buscarActivo(servicioId);
         Optional<Barbero> barbero = barberoService.buscarActivo(barberoId);
@@ -81,22 +94,51 @@ public class ConfirmarCitaController {
         }
 
         try {
-            Cita cita = citaService.reservar(cliente.get(), servicio.get(), barbero.get(), fecha, hora);
+
+            Cita cita = citaService.reservar(
+                    cliente.get(),
+                    servicio.get(),
+                    barbero.get(),
+                    fecha,
+                    hora,
+                    metodoPago);
+
             return "redirect:/reservar/exito?citaId=" + cita.getIdCita();
-        } catch (IllegalStateException e) {
-            redirect.addFlashAttribute("error", "La hora seleccionada ya no está disponible. Elige otra.");
+
+        } catch (IllegalStateException | IllegalArgumentException e) {
+
+            redirect.addFlashAttribute("error", e.getMessage());
+
             return "redirect:/reservar/fecha?servicioId=" + servicioId
-                    + "&barberoId=" + barberoId + "&fecha=" + fecha;
+                    + "&barberoId=" + barberoId
+                    + "&fecha=" + fecha;
         }
     }
 
     @GetMapping("/exito")
-    public String exito(@RequestParam Long citaId, Authentication authentication, Model model) {
-        Optional<Cita> cita = citaService.buscarDeCliente(citaId, authentication.getName());
+    public String exito(@RequestParam Long citaId,
+            Authentication authentication,
+            Model model) {
+
+        Optional<Cita> cita = citaService.buscarDeCliente(
+                citaId, authentication.getName());
+
         if (cita.isEmpty()) {
             return "redirect:/";
         }
+
         model.addAttribute("cita", cita.get());
+
+        model.addAttribute("pago",
+                pagoService.buscarPorCita(citaId).orElse(null));
+
         return "reservar/exito";
+    }
+
+    private String obtenerMensaje(String clave) {
+        return messageSource.getMessage(
+                clave,
+                null,
+                LocaleContextHolder.getLocale());
     }
 }

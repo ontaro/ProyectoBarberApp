@@ -5,10 +5,13 @@ import com.barberapp.barberapp.domain.Cita;
 import com.barberapp.barberapp.domain.EstadoCita;
 import com.barberapp.barberapp.domain.Servicio;
 import com.barberapp.barberapp.domain.Usuario;
+import com.barberapp.barberapp.domain.MetodoPago;
 import com.barberapp.barberapp.repository.CitaRepository;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.MessageSource;
+import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,6 +31,8 @@ public class CitaService {
 
     private final CitaRepository citaRepository;
     private final EntityManager entityManager;
+    private final PagoService pagoService;
+    private final MessageSource messageSource;
 
     public LocalDate hoy() {
         return LocalDate.now(ZONA);
@@ -42,63 +47,89 @@ public class CitaService {
             return disponibles;
         }
 
-        List<LocalTime> ocupadas = citaRepository.horasOcupadas(barbero.getIdBarbero(), fecha);
+        List<LocalTime> ocupadas = citaRepository.horasOcupadas(
+                barbero.getIdBarbero(), fecha);
+
         LocalTime ahora = LocalTime.now(ZONA);
         LocalTime hora = barbero.getHoraInicio();
 
-        while (!hora.plusMinutes(DURACION_MINUTOS).isAfter(barbero.getHoraFin())) {
+        while (!hora.plusMinutes(DURACION_MINUTOS)
+                .isAfter(barbero.getHoraFin())) {
+
             boolean yaPaso = fecha.equals(hoy) && !hora.isAfter(ahora);
+
             if (!yaPaso && !ocupadas.contains(hora)) {
                 disponibles.add(hora);
             }
+
             hora = hora.plusMinutes(DURACION_MINUTOS);
+
             if (hora.equals(LocalTime.MIDNIGHT)) {
                 break;
             }
         }
+
         return disponibles;
     }
 
     @Transactional
     public void cancelar(Long idCita, String correo) {
         Cita cita = buscarDeCliente(idCita, correo)
-                .orElseThrow(() -> new IllegalArgumentException("La cita no existe."));
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "La cita no existe."));
 
         if (cita.getEstado() != EstadoCita.RESERVADA) {
-            throw new IllegalStateException("Solo se pueden cancelar citas reservadas.");
+            throw new IllegalStateException(
+                    "Solo se pueden cancelar citas reservadas.");
         }
 
         LocalDate hoy = hoy();
+
         boolean yaPaso = cita.getFecha().isBefore(hoy)
-                || (cita.getFecha().equals(hoy) && !cita.getHora().isAfter(LocalTime.now(ZONA)));
+                || (cita.getFecha().equals(hoy)
+                && !cita.getHora().isAfter(LocalTime.now(ZONA)));
+
         if (yaPaso) {
-            throw new IllegalStateException("No se puede cancelar una cita que ya pasó.");
+            throw new IllegalStateException(
+                    "No se puede cancelar una cita que ya pasó.");
         }
 
-        // Al quedar CANCELADA, la hora se libera sola: horasOcupadas() ignora ese estado.
+        // Al quedar CANCELADA, la hora se libera sola:
+        // horasOcupadas() ignora ese estado.
         cita.setEstado(EstadoCita.CANCELADA);
         citaRepository.save(cita);
     }
 
     @Transactional
     public Cita reservar(Usuario cliente, Servicio servicio, Barbero barbero,
-            LocalDate fecha, LocalTime hora) {
-        // Se bloquea al barbero: si dos clientes reservan a la vez,
-        // el segundo espera, vuelve a revisar y encuentra la hora ocupada.
-        entityManager.find(Barbero.class, barbero.getIdBarbero(), LockModeType.PESSIMISTIC_WRITE);
+            LocalDate fecha, LocalTime hora,
+            MetodoPago metodoPago) {
+
+        // Se bloquea al barbero para evitar reservas simultáneas.
+        entityManager.find(
+                Barbero.class,
+                barbero.getIdBarbero(),
+                LockModeType.PESSIMISTIC_WRITE);
 
         if (!horasDisponibles(barbero, fecha).contains(hora)) {
-            throw new IllegalStateException("La hora seleccionada ya no está disponible.");
+            throw new IllegalStateException(
+                    obtenerMensaje("cita.error.horaDisponible"));
         }
 
         Cita cita = new Cita();
+
         cita.setCliente(cliente);
         cita.setServicio(servicio);
         cita.setBarbero(barbero);
         cita.setFecha(fecha);
         cita.setHora(hora);
         cita.setEstado(EstadoCita.RESERVADA);
-        return citaRepository.save(cita);
+
+        Cita citaGuardada = citaRepository.save(cita);
+
+        pagoService.registrarPago(citaGuardada, metodoPago);
+
+        return citaGuardada;
     }
 
     @Transactional(readOnly = true)
@@ -117,24 +148,37 @@ public class CitaService {
     }
 
     @Transactional(readOnly = true)
-    public List<Cita> buscarConFiltros(LocalDate fecha, Integer idBarbero, EstadoCita estado) {
-        return citaRepository.buscarConFiltros(fecha, idBarbero, estado);
+    public List<Cita> buscarConFiltros(
+            LocalDate fecha, Integer idBarbero, EstadoCita estado) {
+
+        return citaRepository.buscarConFiltros(
+                fecha, idBarbero, estado);
     }
 
     @Transactional
     public void cambiarEstado(Long idCita, EstadoCita nuevoEstado) {
         Cita cita = citaRepository.findById(idCita)
-                .orElseThrow(() -> new IllegalArgumentException("La cita no existe."));
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "La cita no existe."));
 
         if (cita.getEstado() == nuevoEstado) {
             return;
         }
 
-        // Si se reactiva una cita cancelada, la hora podría haberse tomado mientras tanto.
+        // Si se reactiva una cita cancelada, la hora
+        // podría haberse tomado mientras tanto.
         if (cita.getEstado() == EstadoCita.CANCELADA) {
+
             Integer idBarbero = cita.getBarbero().getIdBarbero();
-            entityManager.find(Barbero.class, idBarbero, LockModeType.PESSIMISTIC_WRITE);
-            if (citaRepository.horasOcupadas(idBarbero, cita.getFecha()).contains(cita.getHora())) {
+
+            entityManager.find(
+                    Barbero.class,
+                    idBarbero,
+                    LockModeType.PESSIMISTIC_WRITE);
+
+            if (citaRepository.horasOcupadas(
+                    idBarbero, cita.getFecha()).contains(cita.getHora())) {
+
                 throw new IllegalStateException(
                         "No se puede reactivar la cita: esa hora ya fue tomada por otro cliente.");
             }
@@ -149,29 +193,51 @@ public class CitaService {
         return citaRepository.buscarAgendaBarbero(idBarbero, fecha);
     }
 
+    @Transactional(readOnly = true)
+    public List<Cita> obtenerCitasCompletadas(String correoCliente) {
+        return citaRepository.buscarPorClienteYEstado(
+                correoCliente,
+                EstadoCita.COMPLETADA);
+    }
+
     public LocalTime ahora() {
         return LocalTime.now(ZONA);
     }
 
     @Transactional
     public void completar(Long idCita, Integer idBarbero) {
-        // Solo el barbero dueño de la cita puede marcarla como completada.
+
+        // Solo el barbero dueño de la cita puede marcarla
+        // como completada.
         Cita cita = citaRepository.findById(idCita)
                 .filter(c -> c.getBarbero().getIdBarbero().equals(idBarbero))
-                .orElseThrow(() -> new IllegalArgumentException("La cita no existe."));
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "La cita no existe."));
 
         if (cita.getEstado() != EstadoCita.RESERVADA) {
-            throw new IllegalStateException("Solo se pueden completar citas reservadas.");
+            throw new IllegalStateException(
+                    "Solo se pueden completar citas reservadas.");
         }
 
         LocalDate hoy = hoy();
+
         boolean aunNoInicia = cita.getFecha().isAfter(hoy)
-                || (cita.getFecha().equals(hoy) && cita.getHora().isAfter(ahora()));
+                || (cita.getFecha().equals(hoy)
+                && cita.getHora().isAfter(ahora()));
+
         if (aunNoInicia) {
-            throw new IllegalStateException("No se puede completar una cita que aún no ha iniciado.");
+            throw new IllegalStateException(
+                    "No se puede completar una cita que aún no ha iniciado.");
         }
 
         cita.setEstado(EstadoCita.COMPLETADA);
         citaRepository.save(cita);
+    }
+
+    private String obtenerMensaje(String clave) {
+        return messageSource.getMessage(
+                clave,
+                null,
+                LocaleContextHolder.getLocale());
     }
 }
