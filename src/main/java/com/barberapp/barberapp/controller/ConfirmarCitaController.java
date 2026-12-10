@@ -7,6 +7,7 @@ import com.barberapp.barberapp.domain.Usuario;
 import com.barberapp.barberapp.domain.MetodoPago;
 import com.barberapp.barberapp.service.PagoService;
 import com.barberapp.barberapp.service.BarberoService;
+import com.barberapp.barberapp.service.BarberoServicioService;
 import com.barberapp.barberapp.service.CitaService;
 import com.barberapp.barberapp.service.ServicioService;
 import com.barberapp.barberapp.service.UsuarioService;
@@ -38,6 +39,7 @@ public class ConfirmarCitaController {
     private final CitaService citaService;
     private final PagoService pagoService;
     private final MessageSource messageSource;
+    private final BarberoServicioService barberoServicioService;
 
     @PostMapping("/confirmar")
     public String confirmar(@RequestParam Integer servicioId,
@@ -52,8 +54,19 @@ public class ConfirmarCitaController {
         Optional<Barbero> barbero = barberoService.buscarActivo(barberoId);
         Optional<Usuario> cliente = usuarioService.buscarPorCorreo(authentication.getName());
 
-        if (servicio.isEmpty() || barbero.isEmpty() || cliente.isEmpty()) {
+        if (servicio.isEmpty() || cliente.isEmpty()) {
             return "redirect:/reservar";
+        }
+
+        if (barbero.isEmpty()
+                || !barberoServicioService.existeAsignacion(
+                        barberoId, servicioId)) {
+
+            redirect.addFlashAttribute("error",
+                    obtenerMensaje("cita.error.barberoServicio"));
+
+            return "redirect:/reservar/barbero?servicioId="
+                    + servicioId;
         }
 
         if (!citaService.horasDisponibles(barbero.get(), fecha).contains(hora)) {
@@ -89,8 +102,19 @@ public class ConfirmarCitaController {
         Optional<Barbero> barbero = barberoService.buscarActivo(barberoId);
         Optional<Usuario> cliente = usuarioService.buscarPorCorreo(authentication.getName());
 
-        if (servicio.isEmpty() || barbero.isEmpty() || cliente.isEmpty()) {
+        if (servicio.isEmpty() || cliente.isEmpty()) {
             return "redirect:/reservar";
+        }
+
+        if (barbero.isEmpty()
+                || !barberoServicioService.existeAsignacion(
+                        barberoId, servicioId)) {
+
+            redirect.addFlashAttribute("error",
+                    obtenerMensaje("cita.error.barberoServicio"));
+            
+            return "redirect:/reservar/barbero?servicioId="
+                    + servicioId;
         }
 
         try {

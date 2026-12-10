@@ -33,6 +33,7 @@ public class CitaService {
     private final EntityManager entityManager;
     private final PagoService pagoService;
     private final MessageSource messageSource;
+    private final BarberoServicioService barberoServicioService;
 
     public LocalDate hoy() {
         return LocalDate.now(ZONA);
@@ -106,12 +107,39 @@ public class CitaService {
             MetodoPago metodoPago) {
 
         // Se bloquea al barbero para evitar reservas simultáneas.
-        entityManager.find(
+        Barbero barberoActual = entityManager.find(
                 Barbero.class,
                 barbero.getIdBarbero(),
                 LockModeType.PESSIMISTIC_WRITE);
 
-        if (!horasDisponibles(barbero, fecha).contains(hora)) {
+        // Se consulta el estado actual del servicio.
+        Servicio servicioActual = entityManager.find(
+                Servicio.class,
+                servicio.getIdServicio());
+
+        // Validar que el barbero exista y esté activo.
+        if (barberoActual == null || !barberoActual.isActivo()) {
+            throw new IllegalStateException(
+                    obtenerMensaje("cita.error.barberoDisponible"));
+        }
+
+        // Validar que el servicio exista y esté activo.
+        if (servicioActual == null || !servicioActual.isActivo()) {
+            throw new IllegalStateException(
+                    obtenerMensaje("cita.error.servicioDisponible"));
+        }
+
+        // Validar que el barbero tenga asignado el servicio.
+        if (!barberoServicioService.existeAsignacion(
+                barberoActual.getIdBarbero(),
+                servicioActual.getIdServicio())) {
+
+            throw new IllegalStateException(
+                    obtenerMensaje("cita.error.asignacion"));
+        }
+
+        // Validar la disponibilidad del horario.
+        if (!horasDisponibles(barberoActual, fecha).contains(hora)) {
             throw new IllegalStateException(
                     obtenerMensaje("cita.error.horaDisponible"));
         }
@@ -119,8 +147,8 @@ public class CitaService {
         Cita cita = new Cita();
 
         cita.setCliente(cliente);
-        cita.setServicio(servicio);
-        cita.setBarbero(barbero);
+        cita.setServicio(servicioActual);
+        cita.setBarbero(barberoActual);
         cita.setFecha(fecha);
         cita.setHora(hora);
         cita.setEstado(EstadoCita.RESERVADA);
