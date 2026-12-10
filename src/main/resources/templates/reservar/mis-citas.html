@@ -34,6 +34,7 @@
                     <th>Fecha</th>
                     <th>Hora</th>
                     <th>Estado</th>
+                    <th>Acción</th>
                 </tr>
             </thead>
 
@@ -49,9 +50,19 @@
                     <td th:text="${#temporals.format(cita.hora, 'HH:mm')}"></td>
 
                     <td>
-                        <span class="badge bg-success"
-                              th:text="${cita.estado}">
+                         <span class="badge"
+                                th:classappend="${cita.estado.name() == 'COMPLETADA'} ? 'bg-secondary' : 'bg-success'"
+                                th:text="${cita.estado}">
                         </span>
+                    </td>
+                    <td>
+                        <button type="button" class="btn btn-outline-danger btn-sm"
+                                th:if="${cita.estado.name() == 'RESERVADA'}"
+                                data-bs-toggle="modal" data-bs-target="#cancelarModal"
+                                th:data-id="${cita.idCita}"
+                                th:data-detalle="${cita.servicio.nombre + ' con ' + cita.barbero.nombre + ' el ' + #temporals.format(cita.fecha, 'dd/MM/yyyy') + ' a las ' + #temporals.format(cita.hora, 'HH:mm')}">
+                            <i class="fa-solid fa-ban"></i> Cancelar
+                        </button>
                     </td>
 
                 </tr>
@@ -68,7 +79,51 @@
 
 </main>
 
+<div class="modal fade" id="cancelarModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="post" th:action="@{/mis-citas/cancelar}">
+                <div class="modal-header bg-danger text-white">
+                    <h5 class="modal-title">Cancelar cita</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="cancelarId" name="idCita"/>
+                    <p>¿Realmente deseas cancelar tu cita de <strong id="cancelarDetalle"></strong>?</p>
+                    <p class="text-secondary mb-0">La hora quedará libre para otros clientes.</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        <i class="fa-solid fa-xmark"></i> Volver
+                    </button>
+                    <button type="submit" class="btn btn-danger">
+                        <i class="fa-solid fa-ban"></i> Sí, cancelar cita
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<section th:replace="~{general/fragmentos :: mostrarToast}"></section>
+
 <footer th:replace="~{general/fragmentos :: footer}"></footer>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    document.getElementById('cancelarModal').addEventListener('show.bs.modal', function (evento) {
+        const boton = evento.relatedTarget;
+        document.getElementById('cancelarId').value = boton.dataset.id;
+        document.getElementById('cancelarDetalle').textContent = boton.dataset.detalle;
+    });
+});
+
+setTimeout(function () {
+    document.querySelectorAll('.toast').forEach(function (t) {
+        t.classList.remove('show');
+    });
+}, 4000);
+</script>
 
 </body>
 </html>
