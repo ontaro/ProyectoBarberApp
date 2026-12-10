@@ -1,36 +1,165 @@
 <!DOCTYPE html>
-<html lang="es" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{general/fragmentos :: head}"></head>
-<body>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      th:lang="${#locale.language}">
 
-<header th:replace="~{general/fragmentos :: header}"></header>
+    <head th:replace="~{general/fragmentos :: head}"></head>
 
-<main class="container my-5" style="max-width: 700px;">
-    <div class="text-center mb-4">
-        <i class="fa-solid fa-circle-check fa-4x text-success mb-3"></i>
-        <h2 class="fw-bold">¡Tu cita quedó reservada!</h2>
-        <p class="text-secondary">Estos son los datos de tu reservación.</p>
-    </div>
+    <body>
 
-    <div class="card mb-4">
-        <ul class="list-group list-group-flush">
-            <li class="list-group-item"><strong>Servicio:</strong> <span th:text="${cita.servicio.nombre}">Corte</span></li>
-            <li class="list-group-item"><strong>Barbero:</strong> <span th:text="${cita.barbero.nombre}">Carlos</span></li>
-            <li class="list-group-item"><strong>Fecha:</strong>
-                <span th:text="${#temporals.format(cita.fecha, 'dd/MM/yyyy')}">01/01/2026</span></li>
-            <li class="list-group-item"><strong>Hora:</strong>
-                <span th:text="${#temporals.format(cita.hora, 'HH:mm')}">09:00</span></li>
-            <li class="list-group-item"><strong>Estado:</strong>
-                <span class="badge bg-success" th:text="${cita.estado}">RESERVADA</span></li>
-        </ul>
-    </div>
+        <header th:replace="~{general/fragmentos :: header}"></header>
 
-    <div class="text-center">
-        <a class="btn btn-dark px-4" th:href="@{/}">Volver al inicio</a>
-    </div>
-</main>
+        <main class="container my-5" style="max-width: 700px;">
 
-<footer th:replace="~{general/fragmentos :: footer}"></footer>
+            <div class="text-center mb-4">
 
-</body>
+                <i class="fa-solid fa-circle-check fa-4x text-success mb-3"></i>
+
+                <h2 class="fw-bold"
+                    th:text="#{reserva.exito.titulo}">
+                </h2>
+
+                <p class="text-secondary"
+                   th:text="#{reserva.exito.descripcion}">
+                </p>
+
+            </div>
+
+            <div class="card mb-4">
+
+                <ul class="list-group list-group-flush">
+
+                    <li class="list-group-item">
+                        <strong th:text="#{cita.servicio} + ':'"></strong>
+                        <span th:text="${cita.servicio.nombre}"></span>
+                    </li>
+
+                    <li class="list-group-item">
+                        <strong th:text="#{cita.barbero} + ':'"></strong>
+                        <span th:text="${cita.barbero.nombre}"></span>
+                    </li>
+
+                    <li class="list-group-item">
+                        <strong th:text="#{cita.fecha} + ':'"></strong>
+                        <span th:text="${#temporals.format(cita.fecha, 'dd/MM/yyyy')}">
+                        </span>
+                    </li>
+
+                    <li class="list-group-item">
+                        <strong th:text="#{cita.hora} + ':'"></strong>
+                        <span th:text="${#temporals.format(cita.hora, 'HH:mm')}">
+                        </span>
+                    </li>
+
+                    <li class="list-group-item">
+
+                        <strong th:text="#{cita.estado} + ':'"></strong>
+
+                        <span th:switch="${cita.estado.name()}">
+
+                            <span th:case="'RESERVADA'"
+                                  class="badge bg-success"
+                                  th:text="#{cita.estado.reservada}">
+                            </span>
+
+                            <span th:case="'COMPLETADA'"
+                                  class="badge bg-success"
+                                  th:text="#{cita.estado.completada}">
+                            </span>
+
+                            <span th:case="'CANCELADA'"
+                                  class="badge bg-danger"
+                                  th:text="#{cita.estado.cancelada}">
+                            </span>
+
+                        </span>
+
+                    </li>
+
+                </ul>
+            </div>
+
+            <div class="card mb-4" th:if="${pago != null}">
+
+                <div class="card-header fw-bold">
+                    <i class="fa-solid fa-receipt me-2"></i>
+                    <span th:text="#{pago.comprobante}"></span>
+                </div>
+
+                <ul class="list-group list-group-flush">
+
+                    <li class="list-group-item">
+                        <strong th:text="#{pago.identificador} + ':'"></strong>
+                        <span th:text="${pago.idPago}"></span>
+                    </li>
+
+                    <li class="list-group-item">
+
+                        <strong th:text="#{pago.metodo} + ':'"></strong>
+
+                        <span th:switch="${pago.metodo.name()}">
+
+                            <span th:case="'EFECTIVO'">
+                                <i class="fa-solid fa-money-bill me-1"></i>
+                                <span th:text="#{pago.efectivo}"></span>
+                            </span>
+
+                            <span th:case="'TARJETA'">
+                                <i class="fa-solid fa-credit-card me-1"></i>
+                                <span th:text="#{pago.tarjeta}"></span>
+                            </span>
+
+                            <span th:case="'SINPE'">
+                                <i class="fa-solid fa-mobile-screen me-1"></i>
+                                <span th:text="#{pago.sinpe}"></span>
+                            </span>
+
+                        </span>
+
+                    </li>
+
+                    <li class="list-group-item">
+
+                        <strong th:text="#{pago.fecha} + ':'"></strong>
+
+                        <span th:text="${#temporals.format(pago.fechaPago, 'dd/MM/yyyy HH:mm')}">
+                        </span>
+
+                    </li>
+
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+
+                        <strong th:text="#{pago.monto} + ':'"></strong>
+
+                        <span class="fw-bold fs-5 text-success"
+                              th:text="'₡' + ${#numbers.formatDecimal(pago.monto, 1, 'POINT', 2, 'COMMA')}">
+                        </span>
+
+                    </li>
+
+                </ul>
+
+                <div class="card-footer text-center">
+
+                    <small class="text-secondary"
+                           th:text="#{pago.simulado}">
+                    </small>
+
+                </div>
+
+            </div>
+
+            <div class="text-center">
+
+                <a class="btn btn-dark px-4"
+                   th:href="@{/}"
+                   th:text="#{accion.volver.inicio}">
+                </a>
+
+            </div>
+
+        </main>
+
+        <footer th:replace="~{general/fragmentos :: footer}"></footer>
+
+    </body>
 </html>

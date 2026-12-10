@@ -1,50 +1,184 @@
 <!DOCTYPE html>
-<html lang="es" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{general/fragmentos :: head}"></head>
-<body>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      th:lang="${#locale.language}">
 
-<header th:replace="~{general/fragmentos :: header}"></header>
+    <head th:replace="~{general/fragmentos :: head}"></head>
 
-<main class="container my-5" style="max-width: 700px;">
-    <h2 class="fw-bold text-center mb-1">Reservar cita</h2>
-    <p class="text-center text-secondary mb-4">Paso 4: revisa tus datos y confirma</p>
+    <body>
 
-    <div class="card mb-3">
-        <div class="card-header fw-bold">Tus datos</div>
-        <ul class="list-group list-group-flush">
-            <li class="list-group-item"><strong>Nombre:</strong> <span th:text="${cliente.nombreCompleto}">Nombre</span></li>
-            <li class="list-group-item"><strong>Correo:</strong> <span th:text="${cliente.correo}">correo@ejemplo.com</span></li>
-            <li class="list-group-item"><strong>Teléfono:</strong> <span th:text="${cliente.telefono}">8888 8888</span></li>
-        </ul>
-    </div>
+        <header th:replace="~{general/fragmentos :: header}"></header>
 
-    <div class="card mb-4">
-        <div class="card-header fw-bold">Resumen de la cita</div>
-        <ul class="list-group list-group-flush">
-            <li class="list-group-item"><strong>Servicio:</strong> <span th:text="${servicio.nombre}">Corte</span></li>
-            <li class="list-group-item"><strong>Precio:</strong>
-                <span th:text="'₡' + ${#numbers.formatDecimal(servicio.precio, 1, 'POINT', 0, 'COMMA')}">₡0</span></li>
-            <li class="list-group-item"><strong>Barbero:</strong> <span th:text="${barbero.nombre}">Carlos</span></li>
-            <li class="list-group-item"><strong>Fecha:</strong>
-                <span th:text="${#temporals.format(fecha, 'dd/MM/yyyy')}">01/01/2026</span></li>
-            <li class="list-group-item"><strong>Hora:</strong>
-                <span th:text="${#temporals.format(hora, 'HH:mm')}">09:00</span></li>
-        </ul>
-    </div>
+        <main class="container my-5" style="max-width: 700px;">
 
-    <form th:action="@{/reservar/finalizar}" method="post" class="text-center">
-        <input type="hidden" name="servicioId" th:value="${servicio.idServicio}"/>
-        <input type="hidden" name="barberoId" th:value="${barbero.idBarbero}"/>
-        <input type="hidden" name="fecha" th:value="${fecha}"/>
-        <input type="hidden" name="hora" th:value="${#temporals.format(hora, 'HH:mm')}"/>
+            <h2 class="fw-bold text-center mb-1"
+                th:text="#{reserva.titulo}">
+            </h2>
 
-        <a class="btn btn-outline-secondary px-4 me-2"
-           th:href="@{/reservar/fecha(servicioId=${servicio.idServicio}, barberoId=${barbero.idBarbero}, fecha=${fecha})}">Atrás</a>
-        <button type="submit" class="btn btn-danger px-5">Confirmar cita</button>
-    </form>
-</main>
+            <p class="text-center text-secondary mb-4"
+               th:text="#{reserva.confirmar.paso}">
+            </p>
 
-<footer th:replace="~{general/fragmentos :: footer}"></footer>
+            <div class="card mb-3">
 
-</body>
+                <div class="card-header fw-bold"
+                     th:text="#{reserva.confirmar.datos}">
+                </div>
+
+                <ul class="list-group list-group-flush">
+
+                    <li class="list-group-item">
+                        <strong th:text="#{reserva.confirmar.nombre} + ':'"></strong>
+                        <span th:text="${cliente.nombreCompleto}"></span>
+                    </li>
+
+                    <li class="list-group-item">
+                        <strong th:text="#{reserva.confirmar.correo} + ':'"></strong>
+                        <span th:text="${cliente.correo}"></span>
+                    </li>
+
+                    <li class="list-group-item">
+                        <strong th:text="#{reserva.confirmar.telefono} + ':'"></strong>
+                        <span th:text="${cliente.telefono}"></span>
+                    </li>
+
+                </ul>
+            </div>
+
+            <div class="card mb-4">
+
+                <div class="card-header fw-bold"
+                     th:text="#{reserva.confirmar.resumen}">
+                </div>
+
+                <ul class="list-group list-group-flush">
+
+                    <li class="list-group-item">
+                        <strong th:text="#{cita.servicio} + ':'"></strong>
+                        <span th:text="${servicio.nombre}"></span>
+                    </li>
+
+                    <li class="list-group-item">
+                        <strong th:text="#{reserva.confirmar.precio} + ':'"></strong>
+
+                        <span th:text="'₡' + ${#numbers.formatDecimal(servicio.precio, 1, 'POINT', 2, 'COMMA')}">
+                        </span>
+                    </li>
+
+                    <li class="list-group-item">
+                        <strong th:text="#{cita.barbero} + ':'"></strong>
+                        <span th:text="${barbero.nombre}"></span>
+                    </li>
+
+                    <li class="list-group-item">
+                        <strong th:text="#{cita.fecha} + ':'"></strong>
+                        <span th:text="${#temporals.format(fecha, 'dd/MM/yyyy')}"></span>
+                    </li>
+
+                    <li class="list-group-item">
+                        <strong th:text="#{cita.hora} + ':'"></strong>
+                        <span th:text="${#temporals.format(hora, 'HH:mm')}"></span>
+                    </li>
+
+                </ul>
+            </div>
+
+            <form th:action="@{/reservar/finalizar}"
+                  method="post"
+                  class="text-center">
+
+                <input type="hidden" name="servicioId"
+                       th:value="${servicio.idServicio}"/>
+
+                <input type="hidden" name="barberoId"
+                       th:value="${barbero.idBarbero}"/>
+
+                <input type="hidden" name="fecha"
+                       th:value="${fecha}"/>
+
+                <input type="hidden" name="hora"
+                       th:value="${#temporals.format(hora, 'HH:mm')}"/>
+
+                <div class="card mb-4 text-start">
+
+                    <div class="card-header fw-bold">
+                        <i class="fa-solid fa-wallet me-2"></i>
+                        <span th:text="#{pago.titulo}"></span>
+                    </div>
+
+                    <div class="card-body">
+
+                        <p class="text-secondary"
+                           th:text="#{pago.seleccionar}">
+                        </p>
+
+                        <div class="form-check mb-3"
+                             th:each="metodo : ${metodosPago}">
+
+                            <input class="form-check-input"
+                                   type="radio"
+                                   name="metodoPago"
+                                   th:id="'pago-' + ${metodo.name()}"
+                                   th:value="${metodo.name()}"
+                                   required/>
+
+                            <label class="form-check-label"
+                                   th:for="'pago-' + ${metodo.name()}">
+
+                                <span th:switch="${metodo.name()}">
+
+                                    <span th:case="'EFECTIVO'">
+                                        <i class="fa-solid fa-money-bill me-2"></i>
+                                        <span th:text="#{pago.efectivo}"></span>
+                                    </span>
+
+                                    <span th:case="'TARJETA'">
+                                        <i class="fa-solid fa-credit-card me-2"></i>
+                                        <span th:text="#{pago.tarjeta}"></span>
+                                    </span>
+
+                                    <span th:case="'SINPE'">
+                                        <i class="fa-solid fa-mobile-screen me-2"></i>
+                                        <span th:text="#{pago.sinpe}"></span>
+                                    </span>
+
+                                </span>
+
+                            </label>
+                        </div>
+
+                        <hr/>
+
+                        <div class="d-flex justify-content-between align-items-center">
+
+                            <strong th:text="#{pago.total} + ':'"></strong>
+
+                            <span class="fw-bold fs-5"
+                                  th:text="'₡' + ${#numbers.formatDecimal(servicio.precio, 1, 'POINT', 2, 'COMMA')}">
+                            </span>
+
+                        </div>
+
+                        <p class="small text-secondary mt-3 mb-0"
+                           th:text="#{pago.simulado}">
+                        </p>
+
+                    </div>
+                </div>
+
+                <a class="btn btn-outline-secondary px-4 me-2"
+                   th:href="@{/reservar/fecha(servicioId=${servicio.idServicio}, barberoId=${barbero.idBarbero}, fecha=${fecha})}"
+                   th:text="#{accion.atras}">
+                </a>
+
+                <button type="submit"
+                        class="btn btn-danger px-5"
+                        th:text="#{reserva.confirmar.boton}">
+                </button>
+
+            </form>
+        </main>
+
+        <footer th:replace="~{general/fragmentos :: footer}"></footer>
+
+    </body>
 </html>

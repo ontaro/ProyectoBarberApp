@@ -1,74 +1,201 @@
 <!DOCTYPE html>
-<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      th:lang="${#locale.language}">
 
-<head th:replace="~{general/fragmentos :: head}"></head>
+    <head th:replace="~{general/fragmentos :: head}"></head>
 
-<body>
+    <body>
 
-<header th:replace="~{general/fragmentos :: header}"></header>
+        <header th:replace="~{general/fragmentos :: header}"></header>
 
-<main class="container my-5">
+        <main class="container my-5">
 
-    <h2 class="fw-bold text-center mb-2">Mis próximas citas</h2>
+            <h2 class="fw-bold text-center mb-2"
+                th:text="#{cita.misCitas.titulo}">
+            </h2>
 
-    <p class="text-center text-secondary mb-4">
-        Consulta tus próximas reservas en BarberApp.
-    </p>
+            <p class="text-center text-secondary mb-4"
+               th:text="#{cita.misCitas.descripcion}">
+            </p>
 
-    <!-- Mensaje cuando no existen citas -->
-    <div th:if="${#lists.isEmpty(citas)}"
-         class="alert alert-info text-center">
-        No tienes citas próximas registradas.
-    </div>
+            <h4 class="mb-3">
+                <i class="fas fa-calendar-alt me-2"></i>
+                <span th:text="#{cita.proximas}"></span>
+            </h4>
 
-    <!-- Tabla de citas -->
-    <div th:unless="${#lists.isEmpty(citas)}"
-         class="table-responsive">
+            <!-- Mensaje cuando no existen citas -->
 
-        <table class="table table-striped table-hover text-center align-middle">
+            <div th:if="${#lists.isEmpty(citas)}"
+                 class="alert alert-info text-center"
+                 th:text="#{cita.proximas.vacio}">
+            </div>
 
-            <thead class="table-dark">
-                <tr>
-                    <th>Servicio</th>
-                    <th>Barbero</th>
-                    <th>Fecha</th>
-                    <th>Hora</th>
-                    <th>Estado</th>
-                </tr>
-            </thead>
+            <!-- Tabla de citas -->
 
-            <tbody>
-                <tr th:each="cita : ${citas}">
+            <div th:unless="${#lists.isEmpty(citas)}"
+                 class="table-responsive">
 
-                    <td th:text="${cita.servicio.nombre}"></td>
+                <table class="table table-striped table-hover text-center align-middle">
 
-                    <td th:text="${cita.barbero.nombre}"></td>
+                    <thead class="table-dark">
+                        <tr>
+                            <th th:text="#{cita.servicio}"></th>
+                            <th th:text="#{cita.barbero}"></th>
+                            <th th:text="#{cita.fecha}"></th>
+                            <th th:text="#{cita.hora}"></th>
+                            <th th:text="#{cita.estado}"></th>
+                        </tr>
+                    </thead>
 
-                    <td th:text="${#temporals.format(cita.fecha, 'dd/MM/yyyy')}"></td>
+                    <tbody>
 
-                    <td th:text="${#temporals.format(cita.hora, 'HH:mm')}"></td>
+                        <tr th:each="cita : ${citas}">
 
-                    <td>
-                        <span class="badge bg-success"
-                              th:text="${cita.estado}">
-                        </span>
-                    </td>
+                            <td th:text="${cita.servicio.nombre}"></td>
 
-                </tr>
-            </tbody>
+                            <td th:text="${cita.barbero.nombre}"></td>
 
-        </table>
-    </div>
+                            <td th:text="${#temporals.format(cita.fecha, 'dd/MM/yyyy')}"></td>
 
-    <div class="text-center mt-4">
-        <a th:href="@{/}" class="btn btn-outline-secondary px-4">
-            Volver al inicio
-        </a>
-    </div>
+                            <td th:text="${#temporals.format(cita.hora, 'HH:mm')}"></td>
 
-</main>
+                            <td>
 
-<footer th:replace="~{general/fragmentos :: footer}"></footer>
+                                <span th:switch="${cita.estado.name()}">
 
-</body>
+                                    <span th:case="'RESERVADA'"
+                                          class="badge bg-success"
+                                          th:text="#{cita.estado.reservada}">
+                                    </span>
+
+                                    <span th:case="'COMPLETADA'"
+                                          class="badge bg-success"
+                                          th:text="#{cita.estado.completada}">
+                                    </span>
+
+                                    <span th:case="'CANCELADA'"
+                                          class="badge bg-danger"
+                                          th:text="#{cita.estado.cancelada}">
+                                    </span>
+
+                                </span>
+
+                            </td>
+
+                        </tr>
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+            <!-- Historial de citas completadas -->
+
+            <section class="mt-5">
+
+                <h4 class="mb-3">
+                    <i class="fas fa-history me-2"></i>
+                    <span th:text="#{cita.historial}"></span>
+                </h4>
+
+                <p class="text-muted"
+                   th:text="#{cita.historial.descripcion}">
+                </p>
+
+                <div class="alert alert-info"
+                     th:if="${#lists.isEmpty(citasCompletadas)}"
+                     th:text="#{cita.historial.vacio}">
+                </div>
+
+                <div class="table-responsive"
+                     th:unless="${#lists.isEmpty(citasCompletadas)}">
+
+                    <table class="table table-striped table-hover align-middle">
+
+                        <thead class="table-dark">
+
+                            <tr>
+                                <th th:text="#{cita.servicio}"></th>
+                                <th th:text="#{cita.barbero}"></th>
+                                <th th:text="#{cita.fecha}"></th>
+                                <th th:text="#{cita.hora}"></th>
+                                <th th:text="#{cita.estado}"></th>
+
+                                <th class="text-center"
+                                    th:text="#{resena.columna}">
+                                </th>
+
+                            </tr>
+
+                        </thead>
+
+                        <tbody>
+
+                            <tr th:each="cita : ${citasCompletadas}">
+
+                                <td th:text="${cita.servicio.nombre}"></td>
+
+                                <td th:text="${cita.barbero.nombre}"></td>
+
+                                <td th:text="${#temporals.format(cita.fecha, 'dd/MM/yyyy')}"></td>
+
+                                <td th:text="${#temporals.format(cita.hora, 'HH:mm')}"></td>
+
+                                <td>
+
+                                    <span class="badge bg-success"
+                                          th:text="#{cita.estado.completada}">
+                                    </span>
+
+                                </td>
+
+                                <td class="text-center">
+
+                                    <a th:unless="${#lists.contains(citasValoradas, cita.idCita)}"
+                                       th:href="@{/reservar/resena(citaId=${cita.idCita})}"
+                                       class="btn btn-outline-warning btn-sm">
+
+                                        <i class="fas fa-star me-1"></i>
+                                        <span th:text="#{resena.titulo}"></span>
+
+                                    </a>
+
+                                    <span th:if="${#lists.contains(citasValoradas, cita.idCita)}"
+                                          class="badge bg-success">
+
+                                        <i class="fas fa-check me-1"></i>
+                                        <span th:text="#{resena.valorada}"></span>
+
+                                    </span>
+
+                                </td>
+
+                            </tr>
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </section>
+
+            <div class="text-center mt-4">
+
+                <a th:href="@{/}"
+                   class="btn btn-outline-secondary px-4"
+                   th:text="#{accion.volver.inicio}">
+                </a>
+
+            </div>
+
+        </main>
+
+        <footer th:replace="~{general/fragmentos :: footer}"></footer>
+
+        <div th:replace="~{general/fragmentos :: mostrarToast}"></div>
+
+    </body>
+
 </html>

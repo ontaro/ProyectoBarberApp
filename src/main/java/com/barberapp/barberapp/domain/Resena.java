@@ -21,7 +21,7 @@ public class Resena implements Serializable {
     @Column(name = "id_resena")
     private Long idResena;
 
-    @ManyToOne(optional = false)
+    @OneToOne(optional = false)
     @JoinColumn(name = "id_cita", nullable = false, unique = true)
     private Cita cita;
 

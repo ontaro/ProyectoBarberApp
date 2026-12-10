@@ -5,10 +5,13 @@ import com.barberapp.barberapp.domain.Cita;
 import com.barberapp.barberapp.domain.EstadoCita;
 import com.barberapp.barberapp.domain.Servicio;
 import com.barberapp.barberapp.domain.Usuario;
+import com.barberapp.barberapp.domain.MetodoPago;
 import com.barberapp.barberapp.repository.CitaRepository;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.MessageSource;
+import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,6 +31,8 @@ public class CitaService {
 
     private final CitaRepository citaRepository;
     private final EntityManager entityManager;
+    private final PagoService pagoService;
+    private final MessageSource messageSource;
 
     public LocalDate hoy() {
         return LocalDate.now(ZONA);
@@ -42,42 +47,62 @@ public class CitaService {
             return disponibles;
         }
 
-        List<LocalTime> ocupadas = citaRepository.horasOcupadas(barbero.getIdBarbero(), fecha);
+        List<LocalTime> ocupadas = citaRepository.horasOcupadas(
+                barbero.getIdBarbero(), fecha);
+
         LocalTime ahora = LocalTime.now(ZONA);
         LocalTime hora = barbero.getHoraInicio();
 
-        while (!hora.plusMinutes(DURACION_MINUTOS).isAfter(barbero.getHoraFin())) {
+        while (!hora.plusMinutes(DURACION_MINUTOS)
+                .isAfter(barbero.getHoraFin())) {
+
             boolean yaPaso = fecha.equals(hoy) && !hora.isAfter(ahora);
+
             if (!yaPaso && !ocupadas.contains(hora)) {
                 disponibles.add(hora);
             }
+
             hora = hora.plusMinutes(DURACION_MINUTOS);
+
             if (hora.equals(LocalTime.MIDNIGHT)) {
                 break;
             }
         }
+
         return disponibles;
     }
 
     @Transactional
     public Cita reservar(Usuario cliente, Servicio servicio, Barbero barbero,
-            LocalDate fecha, LocalTime hora) {
+            LocalDate fecha, LocalTime hora,
+            MetodoPago metodoPago) {
+
         // Se bloquea al barbero: si dos clientes reservan a la vez,
         // el segundo espera, vuelve a revisar y encuentra la hora ocupada.
-        entityManager.find(Barbero.class, barbero.getIdBarbero(), LockModeType.PESSIMISTIC_WRITE);
+        entityManager.find(
+                Barbero.class,
+                barbero.getIdBarbero(),
+                LockModeType.PESSIMISTIC_WRITE);
 
         if (!horasDisponibles(barbero, fecha).contains(hora)) {
-            throw new IllegalStateException("La hora seleccionada ya no está disponible.");
+            throw new IllegalStateException(
+                    obtenerMensaje("cita.error.horaDisponible"));
         }
 
         Cita cita = new Cita();
+
         cita.setCliente(cliente);
         cita.setServicio(servicio);
         cita.setBarbero(barbero);
         cita.setFecha(fecha);
         cita.setHora(hora);
         cita.setEstado(EstadoCita.RESERVADA);
-        return citaRepository.save(cita);
+
+        Cita citaGuardada = citaRepository.save(cita);
+
+        pagoService.registrarPago(citaGuardada, metodoPago);
+
+        return citaGuardada;
     }
 
     @Transactional(readOnly = true)
@@ -98,5 +123,20 @@ public class CitaService {
     @Transactional(readOnly = true)
     public List<Cita> agendaBarbero(Integer idBarbero, LocalDate fecha) {
         return citaRepository.buscarAgendaBarbero(idBarbero, fecha);
+    }
+
+    @Transactional(readOnly = true)
+    public List<Cita> obtenerCitasCompletadas(String correoCliente) {
+
+        return citaRepository.buscarPorClienteYEstado(
+                correoCliente,
+                EstadoCita.COMPLETADA);
+    }
+
+    private String obtenerMensaje(String clave) {
+        return messageSource.getMessage(
+                clave,
+                null,
+                LocaleContextHolder.getLocale());
     }
 }
