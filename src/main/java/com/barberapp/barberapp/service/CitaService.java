@@ -120,4 +120,30 @@ public class CitaService {
     public List<Cita> agendaBarbero(Integer idBarbero, LocalDate fecha) {
         return citaRepository.buscarAgendaBarbero(idBarbero, fecha);
     }
+
+    public LocalTime ahora() {
+        return LocalTime.now(ZONA);
+    }
+
+    @Transactional
+    public void completar(Long idCita, Integer idBarbero) {
+        // Solo el barbero dueño de la cita puede marcarla como completada.
+        Cita cita = citaRepository.findById(idCita)
+                .filter(c -> c.getBarbero().getIdBarbero().equals(idBarbero))
+                .orElseThrow(() -> new IllegalArgumentException("La cita no existe."));
+
+        if (cita.getEstado() != EstadoCita.RESERVADA) {
+            throw new IllegalStateException("Solo se pueden completar citas reservadas.");
+        }
+
+        LocalDate hoy = hoy();
+        boolean aunNoInicia = cita.getFecha().isAfter(hoy)
+                || (cita.getFecha().equals(hoy) && cita.getHora().isAfter(ahora()));
+        if (aunNoInicia) {
+            throw new IllegalStateException("No se puede completar una cita que aún no ha iniciado.");
+        }
+
+        cita.setEstado(EstadoCita.COMPLETADA);
+        citaRepository.save(cita);
+    }
 }
